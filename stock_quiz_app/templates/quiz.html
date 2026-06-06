@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Desk - DECODER Quiz</title>
+    <meta name="description" content="Secure Stock Market Quiz Trading Desk">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        // Apply theme immediately to prevent layout flashes
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-theme');
+            document.addEventListener('DOMContentLoaded', () => {
+                document.body.classList.add('light-theme');
+            });
+        }
+    </script>
+</head>
+<body style="min-height: 100vh; display: flex; flex-direction: column;">
+
+    <!-- Anti-Cheat Warnings Modal Overlay -->
+    <div class="overlay" id="warning-overlay" style="display: none;">
+        <div class="modal-content">
+            <h2 class="modal-title">SECURITY WARNING</h2>
+            <p id="warning-text" style="color: var(--text-primary); margin-bottom: 20px; font-size: 0.95rem; line-height: 1.5;"></p>
+            <button id="resume-quiz-btn" class="btn-cyber danger" style="width: 100%;">
+                I Understand, Resume Quiz
+            </button>
+        </div>
+    </div>
+
+    <!-- Network Connected Pause Overlay -->
+    <div class="overlay" id="network-pause-overlay" style="display: none; z-index: 9999;">
+        <div class="modal-content" style="box-shadow: 0 0 30px var(--accent-red); border-color: var(--accent-red);">
+            <h2 class="modal-title" style="color: var(--accent-red);">⚠️ NETWORK DETECTED</h2>
+            <p style="color: var(--text-primary); margin-bottom: 20px; font-size: 0.95rem; line-height: 1.5;">
+                This quiz is configured to run <strong>strictly in offline mode</strong>. 
+                Please disconnect your network (turn off WiFi/Ethernet or enable Airplane Mode) to resume the quiz.
+            </p>
+            <div class="pulse-badge" style="background: rgba(255, 56, 56, 0.1); border-color: var(--accent-red); color: var(--accent-red); justify-content: center; margin: 0 auto; padding: 8px 16px; border-radius: 8px; border: 1px solid; display: inline-flex; align-items: center; gap: 8px;">
+                <span class="pulse-dot" style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); display: inline-block;"></span>
+                Status: Connected to Internet
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Quiz Desk Container -->
+    <div class="container" id="quiz-container" style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 16px;">
+        
+        <!-- Welcome / Prep Screen -->
+        <div id="quiz-welcome" class="glass-card glowing" style="max-width: 500px; margin: 0 auto; text-align: center; padding: 40px 30px;">
+            <div style="font-size: 2.5rem; margin-bottom: 16px;">📈</div>
+            <h2 style="font-family: 'Outfit'; font-size: 1.8rem; margin-bottom: 12px; color: var(--accent-blue);">Enter Quiz Arena</h2>
+            
+            <div style="text-align: left; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); padding: 20px; border-radius: 12px; margin-bottom: 30px; font-size: 0.85rem; line-height: 1.6; color: var(--text-secondary);">
+                <strong style="color: var(--text-primary); display: block; margin-bottom: 8px;">SECURITY PROTOCOL & RULES:</strong>
+                • Time Limit: <strong>{{ settings.time_limit // 60 }} minutes</strong> total.<br>
+                • Only <strong>one attempt</strong> is allowed.<br>
+                • <strong>Do NOT switch tabs or minimize the browser window.</strong> Doing so will trigger immediate warnings, and exceeding warnings will cause the quiz to auto-submit.<br>
+                • <strong>Right-clicking, refresh keys, and developer inspection tools</strong> have been disabled for security.<br>
+                • Do not click back or reload.
+            </div>
+
+            <button id="start-quiz-btn" class="btn-cyber" style="width: 100%;">
+                Initialize Quiz Session
+            </button>
+            <div style="margin-top: 15px;">
+                <a href="{{ url_for('dashboard') }}" style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: none;">Return to Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Timed Quiz Desk -->
+        <div id="quiz-content" class="glass-card" style="max-width: 650px; width: 100%; margin: 0 auto; display: none; padding: 30px 24px;">
+            
+            <!-- Connectivity Status Bar -->
+            <div class="network-indicator-bar" id="network-status-bar" style="margin-bottom: 25px;">
+                <span style="font-weight: 500; font-size: 0.85rem; color: var(--text-secondary);">DECODER Secure Arena</span>
+                <span class="network-badge online" id="network-status-badge">
+                    <span class="pulse-dot" id="network-pulse-dot" style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); display: inline-block;"></span>
+                    <span id="network-status-text" style="margin-left: 5px;">Network Connected ✅</span>
+                </span>
+            </div>
+
+            <!-- Quiz Info Row -->
+            <div class="quiz-header">
+                <div>
+                    <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Question</span>
+                    <div style="font-size: 1.4rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">
+                        <span id="current-q-num">0</span> <span style="font-size: 1rem; color: var(--text-secondary);">/ <span id="total-q-num">0</span></span>
+                    </div>
+                </div>
+                
+                <div class="timer-box" id="timer-box">
+                    <span style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 5px;">Time Left</span>
+                    <span id="timer-display">00:00</span>
+                </div>
+            </div>
+
+            <!-- Quiz Progress bar -->
+            <div class="quiz-progress-bar">
+                <div class="quiz-progress-fill" id="progress-bar-fill"></div>
+            </div>
+
+            <!-- Question and Option Deck -->
+            <div>
+                <p id="question-text" class="question-text">Loading question...</p>
+                
+                <div class="options-grid" id="options-grid">
+                    <!-- Loaded dynamically via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Footer Operations -->
+            <div style="margin-top: 35px; display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap;">
+                <button id="prev-btn" class="btn-cyber secondary" style="width: 100%; max-width: 200px; display: none; padding: 10px 16px; font-size: 0.9rem;">
+                    Previous Question
+                </button>
+                <button id="next-btn" class="btn-cyber" style="width: 100%; max-width: 200px; padding: 10px 16px; font-size: 0.9rem;" disabled>
+                    Next Question
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

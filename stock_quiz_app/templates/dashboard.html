@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - DECODER{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 20px;">
+    
+    <!-- Top Stats Banner -->
+    <div class="stats-grid">
+        <div class="stat-item">
+            <span class="stat-label">Full Name</span>
+            <div class="stat-value" style="font-size: 1.3rem; margin-top: 8px;">{% if session.get('role') == 'admin' %}Administrator{% else %}{{ user.fullname }}{% endif %}</div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Registered Phone</span>
+            <div class="stat-value" style="font-size: 1.3rem; margin-top: 8px;">{% if session.get('role') == 'admin' %}+91 [CONFIDENTIAL]{% else %}+91 {{ user.phone }}{% endif %}</div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Total Cash Won</span>
+            <div class="stat-value" style="color: var(--accent-green);">&#8377; {{ "%.2f"|format(total_earnings) }}</div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="dashboard-grid">
+        
+        <!-- Left Side: Prize Pool & Leaderboard -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+            
+            <!-- Prize Pool Card -->
+            <div class="glass-card prize-card {% if settings and settings.is_active == 1 %}glowing{% endif %}">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="prize-pool-title">Live Competition Pool</span>
+                        {% if settings and settings.is_active == 1 %}
+                            <div class="pulse-badge">
+                                <div class="pulse-dot"></div>
+                                Live Quiz active
+                            </div>
+                        {% else %}
+                            <span class="pulse-badge" style="background: rgba(255,56,56,0.1); border-color: var(--accent-red); color: var(--accent-red);">
+                                Quiz closed
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="prize-amount">
+                        &#8377; {{ "%.2f"|format(settings.prize_pool if settings else 1000.0) }}
+                    </div>
+                    
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 500px;">
+                        Put your trading knowledge to the test. Join the competition, answer stock market analysis questions quickly, and claim your share of the prize pool.
+                    </p>
+                </div>
+                
+                <div>
+                    {% if settings and settings.is_active == 1 %}
+                        {% if has_attempted_active %}
+                            <button class="btn-cyber secondary" style="width: 100%; cursor: not-allowed;" disabled>
+                                Quiz Attempted
+                            </button>
+                        {% else %}
+                            <a href="{{ url_for('quiz') }}" class="btn-cyber" style="width: 100%;">
+                                Join Quiz Desk
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <button class="btn-cyber secondary" style="width: 100%; cursor: not-allowed;" disabled>
+                            Waiting for Next Competition...
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Leaderboard -->
+            <div class="glass-card">
+                <h3 class="mb-2">Top Performers Leaderboard</h3>
+                <div class="admin-table-wrapper">
+                    <table class="leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Participant</th>
+                                <th class="text-right">Score</th>
+                                <th class="text-right">Speed</th>
+                                <th>Submitted</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if leaderboard %}
+                                {% for leader in leaderboard %}
+                                    <tr>
+                                        <td>
+                                            <div class="rank-badge rank-{{ loop.index }}">
+                                                {{ loop.index }}
+                                            </div>
+                                        </td>
+                                        <td style="font-weight: 600;">
+                                            {{ leader.fullname }}
+                                            <span style="display:block; font-size:0.75rem; font-weight:normal; color:var(--text-secondary);">
+                                                {% if session.get('role') == 'admin' or leader.user_id == session.get('user_id') %}
+                                                    {{ leader.phone }}
+                                                {% else %}
+                                                    {{ leader.phone[:4] }}****{{ leader.phone[-2:] }}
+                                                {% endif %}
+                                            </span>
+                                        </td>
+                                        <td class="text-right" style="color: var(--accent-blue); font-weight: 700;">
+                                            {{ leader.top_score }} pts
+                                        </td>
+                                        <td class="text-right">{{ leader.best_time }}s</td>
+                                        <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                                            {{ leader.submitted_at[:16] }}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                                        No performance records submitted yet. Be the first!
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Side: UPI Payment & History -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+            
+            <!-- UPI Settings Card -->
+            <div class="glass-card">
+                <h3 class="mb-1">Payment UPI Details</h3>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 20px;">
+                    Provide your UPI ID or Payment Number to receive instant payouts when you place among the winners.
+                </p>
+                
+                <form id="upi-details-form">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="upi_id" style="font-size: 0.75rem;">UPI ID</label>
+                        <input type="text" id="upi_id" name="upi_id" class="input-cyber" placeholder="example@upi" value="{{ user.upi_id or '' }}" autocomplete="off">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 20px;">
+                        <label for="payment_number" style="font-size: 0.75rem;">Paytm / PhonePe Number</label>
+                        <input type="tel" id="payment_number" name="payment_number" class="input-cyber" placeholder="10-digit number" value="{{ user.payment_number or '' }}" pattern="[0-9]{10}" autocomplete="off">
+                    </div>
+                    
+                    <button type="submit" class="btn-cyber secondary" style="width: 100%; padding: 10px 16px; font-size: 0.9rem;">
+                        Save Payment Method
+                    </button>
+                </form>
+            </div>
+
+            <!-- Rewards & Transactions Ledger -->
+            <div class="glass-card">
+                <h3 class="mb-2">Rewards Ledger</h3>
+                <div class="admin-table-wrapper" style="max-height: 250px; overflow-y: auto;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Amt</th>
+                                <th>Status</th>
+                                <th>UTR Reference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if transactions %}
+                                {% for tx in transactions %}
+                                    <tr>
+                                        <td style="font-weight: 700; color: var(--accent-green);">
+                                            &#8377;{{ "%.2f"|format(tx.amount) }}
+                                        </td>
+                                        <td>
+                                            <span class="status-badge {{ tx.status|lower }}">
+                                                {{ tx.status }}
+                                            </span>
+                                        </td>
+                                        <td style="font-family: monospace; font-size: 0.8rem; color: var(--text-secondary);">
+                                            {{ tx.utr_id or 'Processing...' }}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: var(--text-secondary); padding: 20px; font-size: 0.85rem;">
+                                        No cash rewards issued yet. Keep participating!
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- User Attempt History -->
+            <div class="glass-card">
+                <h3 class="mb-2">My Attempts</h3>
+                <div class="admin-table-wrapper" style="max-height: 200px; overflow-y: auto;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Score</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if attempts %}
+                                {% for att in attempts %}
+                                    <tr>
+                                        <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                                            {{ att.submitted_at[:16] }}
+                                        </td>
+                                        <td style="font-weight: 600; color: var(--accent-blue);">
+                                            {{ att.score }} pts
+                                        </td>
+                                        <td>{{ att.time_taken }}s</td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" style="text-align: center; color: var(--text-secondary); padding: 20px; font-size: 0.85rem;">
+                                        No attempts registered.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Results Modal (Triggered via query params after submission) -->
+{% if request.args.get('submitted') == 'true' %}
+<div class="overlay" id="results-modal">
+    <div class="glass-card" style="max-width: 450px; text-align: center; border: 1px solid var(--glass-border-glow); padding: 40px 30px;">
+        <h2 style="color: var(--accent-blue); font-size: 2.2rem; font-family: 'Outfit';">Quiz Completed!</h2>
+        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 10px;">Your responses have been processed.</p>
+        
+        <div style="margin: 30px 0; background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); padding: 20px; border-radius: 16px;">
+            <div style="display: flex; justify-content: space-around;">
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Final Score</span>
+                    <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-green); margin-top: 5px;">
+                        {{ request.args.get('score') }} / {{ request.args.get('total') }}
+                    </div>
+                </div>
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Duration</span>
+                    <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-blue); margin-top: 5px;">
+                        {{ request.args.get('time') }}s
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="document.getElementById('results-modal').remove(); window.location.href='/dashboard';" class="btn-cyber" style="width: 100%;">
+            Return to Dashboard
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Offline Results Modal (Triggered via query params after offline completion) -->
+{% if request.args.get('offline_complete') == 'true' %}
+<div class="overlay" id="offline-results-modal">
+    <div class="glass-card" style="max-width: 450px; text-align: center; border: 1px solid var(--glass-border-glow); padding: 40px 30px; box-shadow: 0 0 30px rgba(255, 158, 0, 0.2);">
+        <h2 style="color: #ff9e00; font-size: 2.2rem; font-family: 'Outfit';">Completed Offline!</h2>
+        <p style="color: var(--text-secondary); font-size: 0.95rem; margin-top: 10px;">
+            Your attempt was saved locally. We will automatically synchronize it to the server in the background as soon as connectivity is restored.
+        </p>
+        
+        <div style="margin: 30px 0; background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); padding: 20px; border-radius: 16px;">
+            <div style="display: flex; justify-content: space-around;">
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Estimated Score</span>
+                    <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-green); margin-top: 5px;">
+                        {{ request.args.get('score') }} / {{ request.args.get('total') }}
+                    </div>
+                </div>
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Duration</span>
+                    <div style="font-size: 2.2rem; font-weight: 800; color: var(--accent-blue); margin-top: 5px;">
+                        {{ request.args.get('time') }}s
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="document.getElementById('offline-results-modal').remove(); window.location.href='/dashboard';" class="btn-cyber" style="width: 100%;">
+            Return to Dashboard
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- AJAX handler for UPI updates & Offline auto-sync -->
+<script>
+    document.getElementById("upi-details-form").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const upi_id = document.getElementById("upi_id").value;
+        const payment_number = document.getElementById("payment_number").value;
+        
+        try {
+            const formData = new FormData();
+            formData.append("upi_id", upi_id);
+            formData.append("payment_number", payment_number);
+            
+            const response = await fetch("/api/user/upi", {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+            
+            if(data.success) {
+                alert(data.message);
+            } else {
+                alert(data.message || "Failed to update details.");
+            }
+        } catch(error) {
+            console.error("Error updating details:", error);
+            alert("Connection error. Try again.");
+        }
+    });
+
+    // Offline submission auto-sync helper
+    async function syncOfflineData() {
+        if (!navigator.onLine) return; // Only sync if online
+        
+        const queuedSubmission = localStorage.getItem("offline_submission");
+        if (!queuedSubmission) return;
+
+        console.log("Found unsynced offline attempt. Initiating sync...");
+        const payload = JSON.parse(queuedSubmission);
+        try {
+            const response = await fetch("/api/quiz/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    answers: payload.answers,
+                    time_taken: payload.time_taken
+                })
+            });
+            const data = await response.json();
+            if (data.success) {
+                console.log("Auto-sync completed. Local submission cleared.");
+                localStorage.removeItem("offline_submission");
+                localStorage.removeItem("offline_quiz_settings");
+                localStorage.removeItem("offline_quiz_cache");
+                
+                // Show a beautiful toast / notification
+                const banner = document.createElement("div");
+                banner.className = "sync-banner";
+                banner.innerHTML = `<span>🔄</span> Offline results synced successfully!`;
+                document.body.appendChild(banner);
+                setTimeout(() => {
+                    banner.style.animation = "slideUp 0.3s ease-in reverse forwards";
+                    setTimeout(() => {
+                        banner.remove();
+                        // Reload to show the official synced entry in history
+                        window.location.reload();
+                    }, 300);
+                }, 3000);
+            }
+        } catch (err) {
+            console.error("Auto-sync failed:", err);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        syncOfflineData();
+        window.addEventListener("online", syncOfflineData);
+    });
+</script>
+{% endblock %}

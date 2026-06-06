@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DECODER - Stock Market Quiz Reward{% endblock %}</title>
+    <!-- Meta tags for premium startup feel -->
+    <meta name="description" content="DECODER - Participate in real-time stock market quizzes, show your skills, beat the leaderboard, and win direct UPI rewards.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        // Apply theme immediately to prevent layout flashes
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-theme');
+        }
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    
+    <!-- Flash Messages Container -->
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-alert {{ category }}">
+                        <span>{{ message }}</span>
+                        <span style="cursor:pointer; margin-left: 15px; font-weight: bold;" onclick="this.parentElement.style.display='none';">&times;</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="container header-container">
+            <a href="{{ url_for('index') }}" class="logo">
+                <div class="logo-glow"></div>
+                <span class="logo-text">DECODER</span>
+            </a>
+            
+            <div class="user-badge">
+                <button id="theme-toggle" class="btn-cyber secondary" style="padding: 0; font-size: 1.15rem; border-radius: 50%; width: 36px; height: 36px; display: inline-flex; justify-content: center; align-items: center;" title="Toggle Light/Dark Theme">
+                    🌓
+                </button>
+                {% if session.get('user_id') %}
+                    <span style="font-size: 0.9rem; color: var(--text-secondary);">
+                        Hi, <strong style="color: var(--text-primary);">{% if session.get('role') == 'admin' %}Administrator{% else %}{{ session.get('fullname') }}{% endif %}</strong>
+                    </span>
+                    {% if session.get('admin') %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn-cyber secondary" style="padding: 8px 16px; font-size: 0.85rem;">Admin Desk</a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}" class="btn-cyber danger" style="padding: 8px 16px; font-size: 0.85rem;">Logout</a>
+                {% elif session.get('admin') %}
+                    <span style="font-size: 0.9rem; color: var(--accent-blue);">ADMIN ACCESS</span>
+                    <a href="{{ url_for('logout') }}" class="btn-cyber danger" style="padding: 8px 16px; font-size: 0.85rem;">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-cyber secondary" style="padding: 8px 16px; font-size: 0.85rem;">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn-cyber" style="padding: 8px 16px; font-size: 0.85rem;">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main style="flex-grow: 1; display: flex; flex-direction: column;">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Simple Fintech Footer -->
+    <footer style="padding: 24px 0; border-top: 1px solid var(--glass-border); background: var(--bg-header); text-align: center; font-size: 0.8rem; color: var(--text-secondary);">
+        <div class="container">
+            <p>&copy; 2026 DECODER Inc. All rights reserved. Secure payouts via UPI. Terms and warnings apply.</p>
+        </div>
+    </footer>
+
+    <!-- Theme Toggle and Auto fadeout flash alerts scripts -->
+    <script>
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                document.documentElement.classList.toggle('light-theme');
+                document.body.classList.toggle('light-theme');
+                const theme = document.documentElement.classList.contains('light-theme') ? 'light' : 'dark';
+                localStorage.setItem('theme', theme);
+            });
+            // Ensure body class is in sync in case documentElement has it from head script
+            if (document.documentElement.classList.contains('light-theme')) {
+                document.body.classList.add('light-theme');
+            }
+        }
+
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.flash-alert');
+            alerts.forEach(alert => {
+                alert.style.transition = 'opacity 0.5s ease-out';
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

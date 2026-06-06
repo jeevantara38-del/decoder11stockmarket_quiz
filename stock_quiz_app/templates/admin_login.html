@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Auth - DECODER{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass-card auth-card glowing">
+        <div class="auth-header">
+            <div style="font-size: 2.2rem; margin-bottom: 8px;">🔐</div>
+            <h2 style="font-family: 'Outfit'; color: var(--accent-blue);">Terminal Authentication</h2>
+            <p>Accessing secure administrative database controls</p>
+        </div>
+        
+        <form action="{{ url_for('admin_login') }}" method="POST">
+            <div class="form-group">
+                <label for="secret_key">Secret Admin Key</label>
+                <input type="password" id="secret_key" name="secret_key" class="input-cyber" placeholder="••••••••••••" required autofocus autocomplete="current-password">
+            </div>
+            
+            <button type="submit" class="btn-cyber" style="width: 100%; margin-top: 10px;">
+                Validate Credentials
+            </button>
+        </form>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="{{ url_for('dashboard') }}" style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: none;">Return to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
